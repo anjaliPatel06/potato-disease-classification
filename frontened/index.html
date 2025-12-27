@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Potato Disease Classification</title>
+    <style>
+        body {
+            font-family: "Segoe UI", Tahoma, sans-serif;
+            background: linear-gradient(135deg, #e8f5e9, #f1f8e9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .card {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 16px;
+            width: 380px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.12);
+            text-align: center;
+        }
+
+        h2 {
+            margin-bottom: 5px;
+            color: #2e7d32;
+        }
+
+        p.subtitle {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        input[type="file"] {
+            margin: 15px 0;
+        }
+
+        button {
+            margin-top: 10px;
+            padding: 12px 28px;
+            background: linear-gradient(135deg, #43a047, #66bb6a);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            background: linear-gradient(135deg, #388e3c, #43a047);
+        }
+
+        .result {
+            margin-top: 20px;
+            font-size: 16px;
+        }
+
+        .disease {
+            font-weight: bold;
+            color: #d32f2f;
+            font-size: 18px;
+        }
+
+        .confidence-bar {
+            margin-top: 10px;
+            height: 10px;
+            width: 100%;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #66bb6a, #2e7d32);
+            transition: width 0.5s ease;
+        }
+
+        img {
+            margin-top: 18px;
+            max-width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+        }
+
+        .footer {
+            margin-top: 15px;
+            font-size: 12px;
+            color: #777;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>🥔 Potato Disease Detector</h2>
+    <p class="subtitle">Upload a potato leaf image to predict disease</p>
+
+    <input type="file" id="imageInput" accept="image/*">
+    <br>
+
+    <button onclick="predict()">Predict</button>
+
+    <div class="result" id="result"></div>
+
+    <div class="confidence-bar">
+        <div class="confidence-fill" id="confidenceFill"></div>
+    </div>
+
+    <img id="preview"/>
+
+    <div class="footer">CNN + FastAPI Project</div>
+</div>
+
+<script>
+async function predict() {
+    const input = document.getElementById("imageInput");
+    const resultDiv = document.getElementById("result");
+    const preview = document.getElementById("preview");
+    const confidenceFill = document.getElementById("confidenceFill");
+
+    if (input.files.length === 0) {
+        resultDiv.innerHTML = "❌ Please select an image";
+        return;
+    }
+
+    const file = input.files[0];
+    preview.src = URL.createObjectURL(file);
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    resultDiv.innerHTML = "⏳ Predicting...";
+    confidenceFill.style.width = "0%";
+
+    try {
+        const response = await fetch("http://localhost:8000/predict", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+        const confidencePercent = (data.confidence * 100).toFixed(2);
+
+        resultDiv.innerHTML = `
+            🌿 Disease: <span class="disease">${data.class}</span><br>
+            📊 Confidence: ${confidencePercent}%
+        `;
+
+        confidenceFill.style.width = confidencePercent + "%";
+
+    } catch (error) {
+        resultDiv.innerHTML = "❌ Error connecting to server";
+    }
+}
+</script>
+
+</body>
+</html>
